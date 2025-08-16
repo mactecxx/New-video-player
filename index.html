@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibrant Video Player</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom styles for the progress bar thumb and track */
+        .progress-bar::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #38bdf8; /* light blue */
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -6px;
+            transition: background 0.2s ease-in-out;
+        }
+        .progress-bar::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #38bdf8;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        .progress-bar:hover::-webkit-slider-thumb {
+            background: #0ea5e9; /* sky blue */
+        }
+        .progress-bar:hover::-moz-range-thumb {
+            background: #0ea5e9;
+        }
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #f1f5f9; /* slate 100 */
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -4px;
+        }
+        .volume-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            background: #f1f5f9;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-4xl space-y-4">
+        <!-- Input Section -->
+        <div class="bg-gray-800 p-4 rounded-lg shadow-lg">
+            <div class="flex flex-col sm:flex-row gap-4">
+                <div class="flex-grow">
+                    <label for="youtubeUrl" class="text-sm font-medium text-gray-300">YouTube URL</label>
+                    <input type="text" id="youtubeUrl" placeholder="Enter YouTube video URL" class="w-full mt-1 bg-gray-700 border border-gray-600 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition">
+                </div>
+                <div class="flex items-end">
+                    <button id="loadYoutube" class="w-full sm:w-auto bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-4 rounded-md transition duration-300">Load YouTube</button>
+                </div>
+                <div class="flex items-center justify-center text-gray-400">OR</div>
+                <div class="flex items-end">
+                     <label for="localFile" class="w-full sm:w-auto cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md transition duration-300 text-center">
+                        Select Local File
+                        <input type="file" id="localFile" class="hidden" accept="video/*">
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Player Container -->
+        <div id="player-container" class="relative w-full aspect-video bg-black rounded-lg overflow-hidden shadow-2xl group">
+            <!-- Local Video Element -->
+            <video id="local-video" class="w-full h-full object-contain"></video>
+
+            <!-- YouTube Iframe -->
+            <div id="youtube-player" class="w-full h-full"></div>
+
+            <!-- Custom Controls Overlay -->
+            <div id="controls-container" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col gap-2">
+                <!-- Progress Bar -->
+                <input type="range" id="progress-bar" value="0" min="0" max="100" step="0.1" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer progress-bar">
+
+                <!-- Bottom Controls -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <button id="play-pause-btn" class="focus:outline-none">
+                            <svg id="play-icon" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M4.018 15.132A1.25 1.25 0 0 1 2.25 14V6a1.25 1.25 0 0 1 1.768-1.132l8 4a1.25 1.25 0 0 1 0 2.264l-8 4Z"></path></svg>
+                            <svg id="pause-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 4.5a.75.75 0 0 0-.75.75v10.5a.75.75 0 0 0 1.5 0V5.25a.75.75 0 0 0-.75-.75Zm8.5 0a.75.75 0 0 0-.75.75v10.5a.75.75 0 0 0 1.5 0V5.25a.75.75 0 0 0-.75-.75Z"></path></svg>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button id="mute-btn" class="focus:outline-none">
+                                <svg id="volume-high-icon" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M8.25 4.75a.75.75 0 0 0-1.5 0v10.5a.75.75 0 0 0 1.5 0V4.75Z M3.25 6.75a.75.75 0 0 0-1.5 0v6.5a.75.75 0 0 0 1.5 0v-6.5Z M13.25 2.75a.75.75 0 0 0-1.5 0v14.5a.75.75 0 0 0 1.5 0V2.75Z M18.25 4.75a.75.75 0 0 0-1.5 0v10.5a.75.75 0 0 0 1.5 0V4.75Z"></path></svg>
+                                <svg id="volume-muted-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M12.75 3.5a.75.75 0 0 0-1.5 0v13a.75.75 0 0 0 1.5 0v-13Z M8.75 5.5a.75.75 0 0 0-1.5 0v9a.75.75 0 0 0 1.5 0v-9Z M4.75 7.5a.75.75 0 0 0-1.5 0v5a.75.75 0 0 0 1.5 0v-5Z M16.75 7.5a.75.75 0 0 0-1.5 0v5a.75.75 0 0 0 1.5 0v-5Z"></path></svg>
+                            </button>
+                            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1" class="w-24 h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer volume-slider">
+                        </div>
+                        <div id="time-display" class="text-sm font-mono">00:00 / 00:00</div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <select id="speed-select" class="bg-gray-700 border-none rounded-md text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="0.5">0.5x</option>
+                            <option value="1" selected>1x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2x</option>
+                        </select>
+                        <button id="pip-btn" class="focus:outline-none">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 4H3v7h7V4zM21 13h-7v7h7v-7zM21 4h-7v7h7V4zM10 13H3v7h7v-7z"></path></svg>
+                        </button>
+                        <button id="fullscreen-btn" class="focus:outline-none">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4m12 4V4h-4M4 16v4h4m12-4v4h-4"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+             <!-- Loading Spinner -->
+            <div id="loading-spinner" class="absolute inset-0 bg-black/50 flex items-center justify-center hidden">
+                <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-sky-500"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load YouTube IFrame Player API code asynchronously.
+        const tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+        // DOM Elements
+        const playerContainer = document.getElementById('player-container');
+        const localVideo = document.getElementById('local-video');
+        const youtubePlayerDiv = document.getElementById('youtube-player');
+        const controlsContainer = document.getElementById('controls-container');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const progressBar = document.getElementById('progress-bar');
+        const timeDisplay = document.getElementById('time-display');
+        const muteBtn = document.getElementById('mute-btn');
+        const volumeHighIcon = document.getElementById('volume-high-icon');
+        const volumeMutedIcon = document.getElementById('volume-muted-icon');
+        const volumeSlider = document.getElementById('volume-slider');
+        const speedSelect = document.getElementById('speed-select');
+        const pipBtn = document.getElementById('pip-btn');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const localFileInput = document.getElementById('localFile');
+        const youtubeUrlInput = document.getElementById('youtubeUrl');
+        const loadYoutubeBtn = document.getElementById('loadYoutube');
+        const loadingSpinner = document.getElementById('loading-spinner');
+
+        let youtubePlayer;
+        let currentPlayer = 'none'; // 'local', 'youtube', or 'none'
+
+        // --- YouTube Player Setup ---
+        window.onYouTubeIframeAPIReady = function() {
+            // This function is called when the API is ready.
+            // We will create the player instance when the user loads a video.
+        };
+
+        function loadYoutubeVideo() {
+            const url = youtubeUrlInput.value;
+            const videoId = getYouTubeVideoId(url);
+            if (!videoId) {
+                alert('Invalid YouTube URL. Please enter a valid URL.');
+                return;
+            }
+            
+            loadingSpinner.classList.remove('hidden');
+            
+            // Switch to YouTube player
+            localVideo.style.display = 'none';
+            youtubePlayerDiv.style.display = 'block';
+            if (localVideo.src) {
+                localVideo.pause();
+                URL.revokeObjectURL(localVideo.src);
+                localVideo.removeAttribute('src');
+            }
+
+            if (youtubePlayer) {
+                youtubePlayer.loadVideoById(videoId);
+            } else {
+                youtubePlayer = new YT.Player('youtube-player', {
+                    height: '100%',
+                    width: '100%',
+                    videoId: videoId,
+                    playerVars: {
+                        'playsinline': 1,
+                        'autoplay': 1,
+                        'controls': 0, // Hide default controls
+                        'rel': 0, // Don't show related videos
+                        'modestbranding': 1
+                    },
+                    events: {
+                        'onReady': onPlayerReady,
+                        'onStateChange': onPlayerStateChange
+                    }
+                });
+            }
+            currentPlayer = 'youtube';
+        }
+
+        function getYouTubeVideoId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function onPlayerReady(event) {
+            event.target.playVideo();
+            updateVolumeUI(event.target.getVolume() / 100, event.target.isMuted());
+            loadingSpinner.classList.add('hidden');
+        }
+
+        let youtubeInterval;
+        function onPlayerStateChange(event) {
+            if (event.data === YT.PlayerState.PLAYING) {
+                updatePlayPauseIcon(true);
+                loadingSpinner.classList.add('hidden');
+                youtubeInterval = setInterval(updateYouTubeProgress, 250);
+            } else {
+                updatePlayPauseIcon(false);
+                clearInterval(youtubeInterval);
+            }
+            if (event.data === YT.PlayerState.BUFFERING) {
+                loadingSpinner.classList.remove('hidden');
+            }
+        }
+        
+        function updateYouTubeProgress() {
+            if (youtubePlayer && typeof youtubePlayer.getCurrentTime === 'function') {
+                const currentTime = youtubePlayer.getCurrentTime();
+                const duration = youtubePlayer.getDuration();
+                if (duration > 0) {
+                    progressBar.value = (currentTime / duration) * 100;
+                    timeDisplay.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
+                }
+            }
+        }
+
+        // --- Local Player Setup ---
+        function loadLocalVideo(event) {
+            const file = event.target.files[0];
+            if (file) {
+                loadingSpinner.classList.remove('hidden');
+                // Switch to local player
+                if (youtubePlayer) {
+                    youtubePlayer.stopVideo();
+                    youtubePlayerDiv.style.display = 'none';
+                }
+                localVideo.style.display = 'block';
+
+                const fileURL = URL.createObjectURL(file);
+                localVideo.src = fileURL;
+                localVideo.play();
+                currentPlayer = 'local';
+            }
+        }
+
+        // --- Unified Player Controls ---
+        function togglePlayPause() {
+            if (currentPlayer === 'local') {
+                if (localVideo.paused) localVideo.play();
+                else localVideo.pause();
+            } else if (currentPlayer === 'youtube' && youtubePlayer) {
+                const state = youtubePlayer.getPlayerState();
+                if (state === YT.PlayerState.PLAYING) youtubePlayer.pauseVideo();
+                else youtubePlayer.playVideo();
+            }
+        }
+        
+        function handleProgressChange() {
+             const progress = progressBar.value;
+             if (currentPlayer === 'local') {
+                localVideo.currentTime = (progress / 100) * localVideo.duration;
+             } else if (currentPlayer === 'youtube' && youtubePlayer) {
+                youtubePlayer.seekTo((progress / 100) * youtubePlayer.getDuration());
+             }
+        }
+
+        function toggleMute() {
+            if (currentPlayer === 'local') {
+                localVideo.muted = !localVideo.muted;
+            } else if (currentPlayer === 'youtube' && youtubePlayer) {
+                if (youtubePlayer.isMuted()) youtubePlayer.unMute();
+                else youtubePlayer.mute();
+            }
+        }
+
+        function handleVolumeChange() {
+            const volume = volumeSlider.value;
+            if (currentPlayer === 'local') {
+                localVideo.volume = volume;
+                localVideo.muted = volume == 0;
+            } else if (currentPlayer === 'youtube' && youtubePlayer) {
+                youtubePlayer.setVolume(volume * 100);
+                if (volume == 0) youtubePlayer.mute();
+                else youtubePlayer.unMute();
+            }
+        }
+
+        function handleSpeedChange() {
+            const speed = speedSelect.value;
+            if (currentPlayer === 'local') {
+                localVideo.playbackRate = speed;
+            } else if (currentPlayer === 'youtube' && youtubePlayer) {
+                youtubePlayer.setPlaybackRate(parseFloat(speed));
+            }
+        }
+
+        function togglePip() {
+            if (currentPlayer !== 'local') {
+                alert('Picture-in-Picture is only available for local videos.');
+                return;
+            }
+            if (document.pictureInPictureElement) {
+                document.exitPictureInPicture();
+            } else if (document.pictureInPictureEnabled) {
+                localVideo.requestPictureInPicture();
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                playerContainer.requestFullscreen().catch(err => {
+                    alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // --- UI Updates ---
+        function updatePlayPauseIcon(isPlaying) {
+            if (isPlaying) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+            }
+        }
+
+        function updateVolumeUI(volume, isMuted) {
+            volumeSlider.value = isMuted ? 0 : volume;
+            if (isMuted || volume === 0) {
+                volumeHighIcon.classList.add('hidden');
+                volumeMutedIcon.classList.remove('hidden');
+            } else {
+                volumeHighIcon.classList.remove('hidden');
+                volumeMutedIcon.classList.add('hidden');
+            }
+        }
+
+        function formatTime(seconds) {
+            const date = new Date(seconds * 1000);
+            const hh = date.getUTCHours();
+            const mm = date.getUTCMinutes();
+            const ss = date.getUTCSeconds().toString().padStart(2, '0');
+            if (hh) {
+                return `${hh}:${mm.toString().padStart(2, '0')}:${ss}`;
+            }
+            return `${mm}:${ss}`;
+        }
+
+        // --- Event Listeners ---
+        // Player Controls
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        progressBar.addEventListener('input', handleProgressChange);
+        muteBtn.addEventListener('click', toggleMute);
+        volumeSlider.addEventListener('input', handleVolumeChange);
+        speedSelect.addEventListener('change', handleSpeedChange);
+        pipBtn.addEventListener('click', togglePip);
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+        // Input Controls
+        loadYoutubeBtn.addEventListener('click', loadYoutubeVideo);
+        youtubeUrlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loadYoutubeVideo();
+        });
+        localFileInput.addEventListener('change', loadLocalVideo);
+
+        // Local Video Events
+        localVideo.addEventListener('play', () => updatePlayPauseIcon(true));
+        localVideo.addEventListener('pause', () => updatePlayPauseIcon(false));
+        localVideo.addEventListener('timeupdate', () => {
+            if (!localVideo.duration) return;
+            progressBar.value = (localVideo.currentTime / localVideo.duration) * 100;
+            timeDisplay.textContent = `${formatTime(localVideo.currentTime)} / ${formatTime(localVideo.duration)}`;
+        });
+        localVideo.addEventListener('volumechange', () => {
+            updateVolumeUI(localVideo.volume, localVideo.muted);
+        });
+        localVideo.addEventListener('loadeddata', () => {
+            loadingSpinner.classList.add('hidden');
+            timeDisplay.textContent = `${formatTime(0)} / ${formatTime(localVideo.duration)}`;
+        });
+        localVideo.addEventListener('waiting', () => {
+            loadingSpinner.classList.remove('hidden');
+        });
+        localVideo.addEventListener('playing', () => {
+            loadingSpinner.classList.add('hidden');
+        });
+
+    </script>
+</body>
+</html>
